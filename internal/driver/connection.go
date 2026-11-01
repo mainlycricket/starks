@@ -8,6 +8,7 @@ import (
 	"sync"
 	"sync/atomic"
 
+	"github.com/mainlycricket/starks/internal/messages"
 	"github.com/mainlycricket/starks/internal/messages/query"
 	"github.com/mainlycricket/starks/pkg/logger"
 )
@@ -45,6 +46,18 @@ func (c *Conn) PrepareContext(ctx context.Context, q string) (driver.Stmt, error
 }
 
 func (c *Conn) Close() error {
+	c.lock.Lock()
+	defer c.lock.Unlock()
+
+	msg, err := messages.PrepareFrontendBytes('X', nil)
+	if err != nil {
+		return err
+	}
+
+	if _, err := c.connection.Write(msg); err != nil {
+		return err
+	}
+
 	return c.connection.Close()
 }
 

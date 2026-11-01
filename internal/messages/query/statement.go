@@ -1,12 +1,14 @@
 package query
 
 import (
+	"bytes"
 	"context"
 	"database/sql/driver"
 	"io"
 
 	"github.com/mainlycricket/starks/internal/messages"
 	"github.com/mainlycricket/starks/internal/types"
+	byte_utils "github.com/mainlycricket/starks/pkg/byte-utils"
 	"github.com/mainlycricket/starks/pkg/logger"
 )
 
@@ -95,4 +97,49 @@ func ReadStmtQueryResp(ctx context.Context, r io.ReadWriter) ([]byte, error) {
 	}
 
 	return data, nil
+}
+
+func WriteStmtCloseMsg(ctx context.Context, w io.Writer, statementName string) error {
+	logger.Logger.DebugInfo("WriteStmtCloseMsg invoked", "statementName", statementName)
+
+	terminatedStmtName := byte_utils.GetTerminatedBytes(statementName)
+	payloadBytes := [][]byte{{'S'}, terminatedStmtName}
+	data := bytes.Join(payloadBytes, nil)
+
+	msg, err := messages.PrepareFrontendBytes('C', data)
+	if err != nil {
+		logger.Logger.DebugError("error in PrepareFrontendBytes in WriteStmtCloseMsg", "statementName", statementName, "err", err)
+		return err
+	}
+
+	if _, err := w.Write(msg); err != nil {
+		logger.Logger.DebugError("error in w.Write in WriteStmtCloseMsg", "statementName", statementName, "err", err)
+		return err
+	}
+
+	if err := writeSyncCommand(ctx, w); err != nil {
+		logger.Logger.DebugError("error in writeSyncCommand in WriteStmtCloseMsg", "statementName", statementName, "err", err)
+		return err
+	}
+
+	logger.Logger.DebugInfo("WriteStmtCloseMsg finished", "statementName", statementName)
+	return nil
+}
+
+func ReadStmtCloseResp(ctx context.Context, r io.Reader) error {
+	logger.Logger.DebugInfo("ReadStmtCloseResp invoked")
+
+	_, err := messages.ReadBackendMessageByType(r, '3')
+	if err != nil {
+		logger.Logger.DebugError("error in ReadBackendMessageByType in ReadStmtCloseResp", "err", err)
+		return err
+	}
+
+	if err := readSyncResponse(ctx, r); err != nil {
+		logger.Logger.DebugError("error in readSyncResponse in ReadStmtCloseResp", "err", err)
+		return err
+	}
+
+	logger.Logger.DebugInfo("ReadStmtCloseResp finished")
+	return nil
 }

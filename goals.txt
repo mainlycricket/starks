@@ -6,36 +6,43 @@ create sequence
 create view
 drop view
 create materialized view
+
 create table
-create table as
-drop table
+create table as (remaining)
 truncate table
 alter table rename to
+drop table
+
 alter table add column
-alter table drop column
 alter table add constraint
-alter table alter column set data type
-alter table alter column set data type using 
-alter table alter column add check 
+alter table alter column set data type using
 alter table alter column set default
 alter table alter column set null / not null
 alter table rename column 
+alter table drop column
+
 create index
 drop index
+
 select
-select into
+select into (remaining)
+
 insert into table
 insert into table returning
+
 update table
 update table returning
+
 delete from table
 delete from table returning
-merge
-fetch
-copy
+
 
 // transaction commands will be covered in next phase
 begin
 commit
 rollback
 move 
+
+merge
+fetch
+copy

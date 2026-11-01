@@ -23,6 +23,6 @@ func (c *Conn) ExecContext(ctx context.Context, q string, args []driver.NamedVal
 		return nil, err
 	}
 
-	logger.Logger.DebugInfo("ExecContext finished")
+	logger.Logger.DebugInfo("ExecContext finished", "command complete", string(res.CommandCompleteData))
 	return newResult(res.CommandCompleteData), nil
 }

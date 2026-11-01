@@ -30,11 +30,13 @@ func main() {
 		log.Fatalf("error in Conn Test: %v", err)
 	}
 
-	doReadTests()
+	// doReadTests()
 
 	// doWriteTests()
 
-	doStatementTest()
+	// doStatementTest()
+
+	doDdlTests()
 
 }
 

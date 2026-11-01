@@ -19,16 +19,18 @@ func doStatementTest() {
 
 func statmentQueryTest() error {
 	q := "SELECT id, name FROM houses WHERE id > $1;"
-	stmt, err := DB.PrepareContext(context.Background(), q)
 
+	stmt, err := DB.PrepareContext(context.Background(), q)
 	if err != nil {
 		return err
 	}
+	defer stmt.Close()
 
 	res, err := stmt.QueryContext(context.Background(), 1)
 	if err != nil {
 		return err
 	}
+	defer res.Close()
 	if err := res.Err(); err != nil {
 		return err
 	}

@@ -19,6 +19,17 @@ type Stmt struct {
 }
 
 func (s *Stmt) Close() error {
+	s.lock.Lock()
+	defer s.lock.Unlock()
+
+	if err := query.WriteStmtCloseMsg(context.Background(), s.c, s.statementName); err != nil {
+		return err
+	}
+
+	if err := query.ReadStmtCloseResp(context.Background(), s.c); err != nil {
+		return err
+	}
+
 	return nil
 }
 
