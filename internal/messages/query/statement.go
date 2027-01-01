@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"database/sql/driver"
+	"fmt"
 	"io"
 
 	"github.com/mainlycricket/starks/internal/messages"
@@ -91,9 +92,13 @@ func ReadStmtQueryResp(ctx context.Context, r io.ReadWriter) ([]byte, error) {
 		return nil, err
 	}
 
-	data, err := messages.ReadBackendMessageByType(r, 'T')
+	messageType, data, err := messages.ReadBackendMessage(r)
 	if err != nil {
 		return nil, err
+	}
+
+	if messageType != 'T' && messageType != 'n' {
+		return nil, fmt.Errorf("unexpected message %v: %s", messageType, string(data))
 	}
 
 	return data, nil

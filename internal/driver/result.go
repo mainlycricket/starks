@@ -23,6 +23,10 @@ func (r *Result) RowsAffected() (int64, error) {
 }
 
 func newResult(commandCompleteData []byte) *Result {
+	if len(commandCompleteData) == 0 {
+		return &Result{}
+	}
+
 	commandCompleteData = bytes.TrimSuffix(commandCompleteData, []byte{0})
 	parts := bytes.Split(commandCompleteData, []byte{32})
 

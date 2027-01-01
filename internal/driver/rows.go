@@ -120,6 +120,9 @@ func (r *Rows) Next(dest []driver.Value) error {
 	case 'C':
 		logger.Logger.DebugInfo("Next finished with Command Complete", string(data))
 		return io.EOF
+	case 'I':
+		logger.Logger.DebugInfo("Next finished with EmptyQueryResponse", string(data))
+		return io.EOF
 	case 'D':
 		var bytesCounter int
 
@@ -159,7 +162,7 @@ func (r *Rows) skipTo(desiredState int) error {
 				return nil
 			}
 			return io.EOF
-		case 'C', 'D', 't':
+		case 'C', 'D', 't', 'I':
 			continue
 		case 'T':
 			if desiredState == rowStateNextResSet {

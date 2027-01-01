@@ -1,7 +1,7 @@
 ## PostgreSQL Query
 
-- This phase is concerned with the execution of basic DDL & DML commands e.g., CREATE, SELECT, UPDATE, DELETE etc.
-- And, like the [Authentication Docs](./02-authentication.md), we will understand each message with byte-level information at the TCP level.
+- This phase is concerned with the execution of basic DDL & DML commands, e.g., CREATE, SELECT, UPDATE, DELETE, etc.
+- And, as in the [Authentication Docs](./02-authentication.md), we will understand each message with byte-level information at the TCP level.
 
 ### Index
 
@@ -14,7 +14,7 @@
 
 ### Query Overview
 
-- To satisfy the `database/sql` API pertaining to querying, the driver needs to implement the following interfaces:
+- To satisfy the `database/sql` API for querying, the driver needs to implement the following interfaces:
 
   ```go
     type Conn interface {
@@ -81,7 +81,7 @@
 > [!NOTE]
 > We will not discuss `conn.Close()` and `conn.Begin()` methods in this chapter.
 
-- The modern `database/sql` API prefers the context-aware methods, to support query cancellation. In _Starks_, we implement context-aware methods only, and in non-context methods, we invoke the corresponding context-aware method with `context.Background()` as the argument.
+- The modern `database/sql` API prefers the context-aware methods to support query cancellation. In _Starks_, we implement context-aware methods only, and in non-context methods, we invoke the corresponding context-aware method with `context.Background()` as the argument.
 
 - The `database/sql` API also supports the following two functions:
 
@@ -90,22 +90,22 @@
     QueryRowContext(ctx context.Context, q string, args ...any) *sql.Row
   ```
 
-- But, the driver doesn't need to implement these functions, as `database/sql` handles this internally by using the driver's implementation of `Query()` & `QueryContext()` functions & the `Rows` interface.
+- But the driver doesn't need to implement these functions, as `database/sql` handles this internally by using the driver's implementation of `Query()` & `QueryContext()` functions & the `Rows` interface.
 
 - From the protocol point of view, all the querying is performed with two approaches:
   1. Simple Query (no extra arguments can be passed with the query string)
   2. Extended Query (arguments can be passed along with the query string)
 
-- When `Query()` or `QueryContext()` is called, the simple query approach is used if there are no arguments; otherwise the extended query approach is used.
+- When `Query()` or `QueryContext()` is called, the simple query approach is used if there are no arguments; otherwise, the extended query approach is used.
 
-- For `Exec()` and `ExecContext()`, the extended query approach is always used in `Starks`. If SQL query passed in these functions returns any data rows, the frontend discards the data row messages, as the result interface allows access to `RowsAffected` count only. The `LastInsertId()` function always returns an error as PostgreSQL doesn't support a generic last-insert-ID mechanism.
+- For `Exec()` and `ExecContext()`, the extended query approach is always used in `Starks`. If the SQL query passed in these functions returns any data rows, the frontend discards the data row messages, as the result interface allows access to the `RowsAffected` count only. The `LastInsertId()` function always returns an error, as PostgreSQL doesn't support a generic last-insert-ID mechanism.
 
 ### Simple Query Overview
 
 - Used for simple queries when we don't need to pass external argument values.
-- If we need to pass any argument values, they should be appended in the SQL query string itself. However, it is usually avoided due to security concerns, especially if the argument values are received from an external source, e.g., user input.
+- If we need to pass any argument values, they should be appended to the SQL query string itself. However, it is usually avoided due to security concerns, especially if the argument values are received from an external source, e.g., user input.
 - Can be used to execute multiple queries together in an implicit transaction unless explicit transaction-control commands change that behaviour. Multiple result sets can be returned in this case.
-- Generally used for simple SELECT commands; although there is no such restriction.
+- Generally used for simple SELECT commands, although there is no such restriction.
 - Some SQL examples:
 
   ```sql
@@ -119,7 +119,7 @@
   SELECT is_active FROM users WHERE id = 1; SELECT balance FROM accounts WHERE user_id = 1;
   ```
 
-- Go `database/sql` API usage example for single result set:
+- Go `database/sql` API usage example for a single result set:
 
   ```go
   query := "SELECT names FROM users WHERE id < 5;"
@@ -146,12 +146,12 @@
   }
   ```
 
-  > [!NOTE]
-  > In the `database/sql` API, the `Next() bool` function tells whether any rows remain and the `Scan(...any) error` function is used to access the column values. But the driver needs to implement `Next(dest []driver.Value) error` function only.
-  >
-  > To indicate the end of rows in the current result set, an `io.EOF` error is returned, so the `Next()` function in the `database/sql` API returns a `false` value to break the loop. Otherwise, the column values are scanned to the passed addresses, and a scanning error is returned if there is one.
-  >
-  > Also, the `Close() error` function is implemented to discard any unconsumed messages which are a part of the response bytes from the server.
+> [!NOTE]
+> In the `database/sql` API, the `Next() bool` function tells whether any rows remain and the `Scan(...any) error` function is used to access the column values. But the driver needs to implement the `Next(dest []driver.Value) error` function only.
+>
+> To indicate the end of rows in the current result set, an `io.EOF` error is returned, so the `Next()` function in the `database/sql` API returns a `false` value to break the loop. Otherwise, the column values are scanned to the passed addresses, and a scanning error is returned if there is one.
+>
+> Also, the `Close() error` function is implemented to discard any unconsumed messages which are a part of the response bytes from the server.
 
 - Go `database/sql` API usage example for multiple result sets:
 
@@ -193,18 +193,18 @@
   }
   ```
 
-  > [!NOTE]
-  > In the `database/sql` API, the `NextResultSet() bool` function tells whether there are remaining result sets. However, the driver needs to implement `HasNextResultSet() bool` and `NextResultSet() error` methods.
-  >
-  > The `database/sql` API internally uses these `HasNextResultSet()` & `NextResultSet()` methods in the `NextResultSet() bool` and `Next() bool` methods.
+> [!NOTE]
+> In the `database/sql` API, the `NextResultSet() bool` function tells whether there are remaining result sets. However, the driver needs to implement `HasNextResultSet() bool` and `NextResultSet() error` methods.
+>
+> The `database/sql` API internally uses these `HasNextResultSet()` & `NextResultSet()` methods in the `NextResultSet() bool` and `Next() bool` methods.
 
 ### Extended Query Overview
 
 - Used for queries when we need to pass external argument values.
-- The argument values are denoted with `$n`, 'n' being the argument number.
+- The argument values are denoted with `$n`, where 'n' is the argument number.
 - Can be used to execute only one query at a time.
 
-- Go `database/sql` API usage example for simple read:
+- Go `database/sql` API usage example for a simple read:
 
   ```go
   query := "SELECT names FROM users WHERE is_active = $1;"
@@ -256,7 +256,10 @@
 - For each SQL command, the backend sends a `CommandComplete` message. If the command produces result columns, the backend first sends a `RowDescription` message, followed by zero or more `DataRow` messages.
 - Finally, the backend sends a `ReadyForQuery` message to signal the end of query processing, and now it is ready to execute the next query.
 
-![Simple Query Flow](./assets/simple-query-flow.png "Simple Query Flow")
+> [!NOTE]
+> If the SQL query is an empty string, the backend returns an [`EmptyQueryResponse` message](https://www.postgresql.org/docs/current/protocol-message-formats.html#PROTOCOL-MESSAGE-FORMATS-EMPTYQUERYRESPONSE) instead of a `CommandComplete` message.
+
+![Simple Query Flowchart](./assets/simple_query_flowchart.png "Simple Query Flowchart")
 
 #### Step 1 - Frontend sends query to Backend:
 
@@ -264,7 +267,7 @@
 
   ##### Message Format
   - Format Docs [here](https://www.postgresql.org/docs/current/protocol-message-formats.html#PROTOCOL-MESSAGE-FORMATS-QUERY).
-  - Byte1: Single byte with value 'Q', indicating query message
+  - Byte1: Single byte with value 'Q', indicating a query message
   - Int32: Length of the message in bytes, including self
   - String: The null-terminated SQL query
 
@@ -310,17 +313,17 @@
 
   ##### Message Format
   - Format Docs [here](https://www.postgresql.org/docs/current/protocol-message-formats.html#PROTOCOL-MESSAGE-FORMATS-ROWDESCRIPTION).
-  - Byte1: Single byte with value 'T', indicating row description message
+  - Byte1: Single byte with value 'T', indicating a row description message
   - Int32: Length of the message in bytes, including self
-  - Int16: Number of fields / columns in each row (can be 0)
+  - Int16: Number of fields/columns in each row (can be 0)
   - Then, for each field:
     - String: field name, terminated by a null byte
-    - Int32: Object ID of the table to which the column belongs, otherwise it's 0
+    - Int32: Object ID of the table to which the column belongs; otherwise it's 0
     - Int32: attribute number of column if it belongs to a table, otherwise 0
     - Int32: Object ID of the field's data type
     - Int16: data type size, negative values for variable-width types
-    - Int32: the type modifier of data type
-    - Int16: 0 if the value is the text format, 1 if it is in binary format
+    - Int32: the type modifier of the data type
+    - Int16: 0 if the value is in text format, 1 if it is in binary format
 
   #### Example
 
@@ -378,9 +381,12 @@
     // SELECT oid FROM pg_type WHERE typname = 'varchar';
     0, 0, 4, 19,
 
-    // data type type size (-1 because variable length)
-    // SELECT typlen FROM pg_type WHERE oid = 1043;
-    255, 255,
+    // data type type size (
+  ```
+
+because variable length)
+// SELECT typlen FROM pg_type WHERE oid = 1043;
+255, 255,
 
     // type modifier of the data type (204)
     // SELECT atttypmod FROM pg_attribute where attrelid = 16397 AND attname = 'name';
@@ -388,58 +394,61 @@
 
     // format code - 0 meaning text
     0, 0,
-  }
-  ```
+
+}
+
+````
 
 > [!NOTE]
-> PostgreSQL manages Object ID of tables and datatypes etc., to store metadata about them.
+> PostgreSQL manages Object IDs of tables and data types, etc., to store metadata about them.
 
 #### Step 3 - Backend sends Data Row messages to Frontend:
 
 - For each data row of the current result set, the backend sends a `DataRow` message.
 
-  ##### Message Format
-  - Format Docs [here](https://www.postgresql.org/docs/current/protocol-message-formats.html#PROTOCOL-MESSAGE-FORMATS-DATAROW).
-  - Byte1: Single byte with value 'D', indicating data row message
-  - Int32: Length of the message in bytes, including self
-  - Int16: Number of fields / columns in each row (can be 0)
-  - Then, for each field:
-    - Int32: length of the column value, -1 if it is NULL
-    - Byten: value of the column
+##### Message Format
+- Format Docs [here](https://www.postgresql.org/docs/current/protocol-message-formats.html#PROTOCOL-MESSAGE-FORMATS-DATAROW).
+- Byte1: Single byte with value 'D', indicating a data row message
+- Int32: Length of the message in bytes, including self
+- Int16: Number of fields/columns in each row (can be 0)
+- Then, for each field:
+  - Int32: length of the column value,
+if it is NULL
+  - Byten: value of the column
 
-  #### Example
+#### Example
 
-  ```go
-  dataRowMessage := []byte{
-    // bytes representation of 'D', indicating Data Row message
-    68,
+```go
+dataRowMessage := []byte{
+  // bytes representation of 'D', indicating Data Row message
+  68,
 
-    // length of the message, including self
-    0, 0, 0, 22,
+  // length of the message, including self
+  0, 0, 0, 22,
 
-    // number of columns, so two column values will follow
-    0, 2,
+  // number of columns, so two column values will follow
+  0, 2,
 
-    // the first column (id - 169)
+  // the first column (id - 169)
 
-    // length of the value - 3 bytes,
-    0, 0, 0, 3,
+  // length of the value - 3 bytes,
+  0, 0, 0, 3,
 
-    // bytes representation of the value `169` in the text format
-    49, 54, 57,
+  // byte representation of the value `169` in the text format
+  49, 54, 57,
 
-    // the second column (name - Stark)
+  // the second column (name - Stark)
 
-    // length of the value - 5 bytes,
-    0, 0, 0, 5,
+  // length of the value - 5 bytes,
+  0, 0, 0, 5,
 
-    // bytes representation of the value `Stark` in the text format
-    83, 116, 97, 114, 107,
-  }
-  ```
+  // byte representation of the value `Stark` in the text format
+  83, 116, 97, 114, 107,
+}
+````
 
 > [!NOTE]
-> if the query does not produce result columns, the backend doesn't send `RowDescription` and `DataRow` messages.
+> If the query does not produce result columns, the backend doesn't send `RowDescription` and `DataRow` messages.
 
 #### Step 4 - Backend sends Command Complete message to Frontend:
 
@@ -448,18 +457,18 @@
 
   #### Message Format
   - Format Docs [here](https://www.postgresql.org/docs/current/protocol-message-formats.html#PROTOCOL-MESSAGE-FORMATS-COMMANDCOMPLETE).
-  - Byte1: Single byte with value 'C', indicating Command Complete message
+  - Byte1: Single byte with value 'C', indicating a Command Complete message
   - Int32: Length of the message in bytes, including self
   - String: Command Tag, terminated by a null byte.
-    - For INSERT Command, it is `INSERT <oid> <rows_inserted>`. The value of `oid` is always 0.
-    - For other DML commands such as `SELECT`, `DELETE`, `UPDATE` etc., it is, `<COMMAND_TAG> <rows_count>`.
-    - For DDL commands such as `CREATE TABLE`, `DROP TABLE` etc., it just returns the command tag.
+    - For the INSERT Command, it is `INSERT <oid> <rows_inserted>`. The value of `oid` is always 0.
+    - For other DML commands such as `SELECT`, `DELETE`, `UPDATE`, etc., it is `<COMMAND_TAG> <rows_count>`.
+    - For DDL commands such as `CREATE TABLE`, `DROP TABLE`, etc., it just returns the command tag.
 
   #### Example
 
   ```go
   commandCompleteMessage := []byte{
-    // bytes representation of 'C', indicating Command Complete message
+    // byte representation of 'C', indicating Command Complete message
     67,
 
     // length of the message, including self
@@ -481,25 +490,25 @@
 
   #### Message Format
   - Format Docs [here](https://www.postgresql.org/docs/current/protocol-message-formats.html#PROTOCOL-MESSAGE-FORMATS-READYFORQUERY).
-  - Byte1: Single byte with value 'Z', indicating `ReadyForQuery` message
+  - Byte1: Single byte with value 'Z', indicating a `ReadyForQuery` message
   - Int32: Length of the message in bytes, including self.
   - Byte1:
     - Indicates the current status of the database transaction
     - `I` if the backend is not in a transaction block
     - `T` if the backend is in a transaction block
-    - `E` if backend is in a failed transaction block
+    - `E` if the backend is in a failed transaction block
 
   #### Example
 
   ```go
   readyForQueryMessage := []byte{
-    // bytes representation of 'Z', indicating ReadyForQuery message
+    // byte representation of 'Z', indicating ReadyForQuery message
     90,
 
     // length of the message, including self
     0, 0, 0, 5,
 
-    // bytes representation of 'I', indicating the backend is not in a transaction block
+    // byte representation of 'I', indicating the backend is not in a transaction block
     73,
   }
   ```
@@ -514,15 +523,17 @@
   - a `Parse` message containing the SQL query, along with parameter data type information,
   - a `Bind` message containing the actual parameter values,
   - a `Describe` message, requesting the backend to send back the `RowDescription` message and optionally a `ParameterDescription` message,
-  - a `Execute` message to actually execute the SQL query,
-  - finally a `Sync` message to synchronize the frontend and backend state.
+  - an `Execute` message to actually execute the SQL query,
+  - finally a `Sync` message to synchronise the frontend and backend state.
 - Then, the frontend consumes the following messages received from the backend:
-  - a `ParseComplete` message if the SQL statement was parsed successfully, otherwise an error message.
+  - a `ParseComplete` message if the SQL statement was parsed successfully; otherwise an error message.
   - a `BindComplete` message if the parameter values were bound successfully, otherwise an error message.
-  - a `ParameterDescription` message containing the parameters Object ID if the `Describe` message instructed to describe the Prepared Statement.
-  - if the SQL query was supposed to return any rows a `RowDescription` message and zero or more `DataRow` messages, otherwise a `NoData` message. It is important to clarify that if the SQL query included a `SELECT` command or the `RETURNING` clause or any other such command or clause, it is "supposed" to return data rows, even though it might not actually return any data rows, and in that case, the backend sends only the `RowDescription` message.
+  - a `ParameterDescription` message containing the parameters' Object IDs if the `Describe` message instructed the backend to describe the Prepared Statement.
+  - if the SQL query was supposed to return any rows, a `RowDescription` message and zero or more `DataRow` messages; otherwise, a `NoData` message. It is important to clarify that if the SQL query included a `SELECT` command or the `RETURNING` clause or any other such command or clause, it is "supposed" to return data rows, even though it might not actually return any data rows, and in that case, the backend sends only the `RowDescription` message.
   - a `CommandComplete` message.
   - finally, a `ReadyForQuery` message to signal the end of query execution.
+
+![Extended Query Flowchart](./assets/extended_query_flowchart.png "Extended Query Flowchart")
 
 #### Step 1: Frontend sends Parse message to Backend
 
@@ -531,15 +542,15 @@
 
   #### Message Format
   - Format Docs [here](https://www.postgresql.org/docs/current/protocol-message-formats.html#PROTOCOL-MESSAGE-FORMATS-PARSE).
-  - Byte1: Single byte with value 'P', indicating `Parse` message
+  - Byte1: Single byte with value 'P', indicating a `Parse` message
   - Int32: Length of the message in bytes, including self.
   - String: Name of the destination prepared statement (can be empty) terminated by a null byte.
   - String: The SQL query terminated by a null byte
   - Int16:
-    - The number of parameters whose datatype frontend wants to specify,
+    - The number of parameters whose datatype the frontend wants to specify,
     - It doesn't necessarily denote the actual number of parameters to be passed,
     - It can be 0 if the frontend wants the backend to infer datatypes of all the parameters automatically.
-    - If it is non-zero, representing the number of parameters count, then, for each parameter (if the frontend wants to specify the datatype):
+    - If it is non-zero, representing the number of parameters, then, for each parameter (if the frontend wants to specify the datatype):
       - Int32:
         - Object ID of the parameter datatype,
         - `SELECT oid FROM pg_type WHERE typname = '<datatype_name>';`
@@ -561,13 +572,13 @@
 
     // `INSERT INTO houses (name) VALUES ($1);`
 
-    // bytes representation. of `INSERT `
+    // bytes representation of `INSERT `
     73, 78, 83, 69, 82, 84, 32,
 
     // bytes representation of `INTO `
     73, 78, 84, 79, 32,
 
-    // bytes representation of `houses (name) `
+    // byte representation of `houses (name) `
     104, 111, 117, 115, 101, 115, 32, 40, 110, 97, 109, 101, 41, 32,
 
     // bytes representation of `VALUES ($1)`
@@ -582,7 +593,7 @@
     // number of parameters whose datatype is specified
     0, 0,
 
-    // no more bytes since the frontend doesn't want to specify datatype of any parameter
+    // no more bytes since the frontend doesn't want to specify the datatype of any parameter
   }
   ```
 
@@ -592,7 +603,7 @@
 
   #### Message Format
   - Format Docs [here](https://www.postgresql.org/docs/current/protocol-message-formats.html#PROTOCOL-MESSAGE-FORMATS-BIND).
-  - Byte1: Single byte with value 'B', indicating `Bind` message
+  - Byte1: Single byte with value 'B', indicating a `Bind` message
   - Int32: Length of the message in bytes, including self.
   - String: Name of the destination portal (can be empty) terminated by a null byte
   - String: Name of the source prepared statement (sent in the Parse message) terminated by a null byte
@@ -600,7 +611,7 @@
     - number of parameter format codes that follow
     - Its value is 0 if there are no parameter values, or if all the values are in text format
     - If its value is 1, the specified format code is applied to all parameter values
-    - Otherwise, it can also be equal to `C`, the number of parameter values, then format code is specified individually for each parameter
+    - Otherwise, it can also be equal to `C`, the number of parameter values; then a format code is specified individually for each parameter
   - Int16[C]:
     - format code values for parameter values as per the previous Int16 bytes values
     - if the previous value was 0, no values are required for this part,
@@ -609,63 +620,61 @@
     - 0 denotes text format value, 1 denotes binary format value
   - Int16:
     - Denotes 'i': Number of actual parameter values (can be 0).
-    - Then, for 'i' parameters values:
+    - Then, for 'i' parameter values:
       - Int32: length of the parameter value ('n')
       - Byten: the parameter value, which is 'n' bytes long
-    > [!NOTE]
-    > -1 indicates a NULL parameter value.
-    > No value bytes follow when the length is -1.
-    > 0 represents an empty value, not NULL.
+    - If the parameter value is `NULL`, the length should be set as -1 and no bytes are needed for value
+    - If the length is set to 0, it means an empty value, not `NULL`
   - Int16:
     - number of result-column format codes that follow
     - Its value is 0 if there are no result columns, or if all the columns are in text format
     - If its value is 1, the specified format code is applied to all result columns
-    - Otherwise, it can also be equal to `R`, the number of result columns, then format code is specified individually for each column
+    - Otherwise, it can also be equal to `R`, the number of result columns; then the format code is specified individually for each column
   - Int16[R]:
     - format code values for result column values as per the previous Int16 bytes values
-    - if the previous value was 0, no values are required for this part,
+    - if the previous value was 0, no values are required for this part
     - if the previous value was 1, the specified format code is used for all the result columns
     - otherwise, format codes are specified for all the `R` columns individually
-    - 0 denotes text format value, 1 denotes binary format value
+    - 0 denotes a text format value, 1 denotes a binary format value
 
-  #### Example
+#### Example
 
-  ```go
-  bindMessage := []byte{
-    // bytes representation of 'B', indicating Bind message
-    66,
+```go
+bindMessage := []byte{
+  // bytes representation of 'B', indicating Bind message
+  66,
 
-    // length of the message, including self
-    0, 0, 0, 21,
+  // length of the message, including self
+  0, 0, 0, 21,
 
-    // name of destination portal (empty) terminated by a null byte
-    0,
+  // name of destination portal (empty) terminated by a null byte
+  0,
 
-    // name of source prepared statement (empty) sent in the previous step, terminated by a null byte
-    0,
+  // name of source prepared statement (empty) sent in the previous step, terminated by a null byte
+  0,
 
-    // parameter format code info, 0 indicating text format values
-    0, 0,
+  // parameter format code info, 0 indicating text format values
+  0, 0,
 
-    // so, no Int16[C] values
+  // so, no Int16[C] values
 
-    // number of parameter values that follow - 1.
-    0, 1,
+  // number of parameter values that follow - 1.
+  0, 1,
 
-    // the first and only parameter to specify the value of 'name' column
+  // the first and only parameter to specify the value of 'name' column
 
-    // length of the parameter value
-    0, 0, 0, 5,
+  // length of the parameter value
+  0, 0, 0, 5,
 
-    // bytes representation of the actual parameter value `Stark`
-    83, 116, 97, 114, 107,
+  // bytes representation of the actual parameter value `Stark`
+  83, 116, 97, 114, 107,
 
-    // result-column format codes, 0 indicating default text format
-    0, 0,
+  // result-column format codes, 0 indicating default text format
+  0, 0,
 
-    // so, no Int16[R] values
-  }
-  ```
+  // so, no Int16[R] values
+}
+```
 
 > [!NOTE]
 > In the `Parse` message, the prepared statement name is specified, so, in the `Bind` message, the frontend can specify to which prepared statement these parameter values should be bound.
@@ -676,11 +685,11 @@
 
 - The `Describe` message instructs the backend to describe a prepared statement or a destination portal.
 - If the frontend requests to describe the prepared statement, the backend sends a `ParameterDescription` message, which allows the frontend to verify the parameter data types inferred by the backend.
-- Then, in both cases - whether it is Prepared Statement or Destination Portal, the backend sends a `RowDescription` message (if the query is supposed to return any rows) or a `NoData` message (if the query is not supposed to return any rows).
+- Then, in both cases — whether it is a Prepared Statement or Destination Portal — the backend sends a `RowDescription` message (if the query is supposed to return any rows) or a `NoData` message (if the query is not supposed to return any rows).
 
   #### Message Format
   - Format Docs [here](https://www.postgresql.org/docs/current/protocol-message-formats.html#PROTOCOL-MESSAGE-FORMATS-DESCRIBE).
-  - Byte1: Single byte with value 'D', indicating `Describe` message
+  - Byte1: Single byte with value 'D', indicating a `Describe` message
   - Int32: Length of the message in bytes, including self.
   - Byte1: 'S' to describe a prepared statement or 'P' to describe a destination portal
   - String: Name of the prepared statement or the destination portal, depending on the target specified in the previous byte, terminated by a null byte.
@@ -711,11 +720,11 @@
 
   #### Message Format
   - Format Docs [here](https://www.postgresql.org/docs/current/protocol-message-formats.html#PROTOCOL-MESSAGE-FORMATS-EXECUTE).
-  - Byte1: Single byte with value 'E', indicating Execute message
+  - Byte1: Single byte with value 'E', indicating an Execute message
   - Int32: Length of the message in bytes, including self.
   - String: Name of the destination portal terminated by a null byte (sent in the Bind message)
   - Int32:
-    - Maximum number of rows to be returned, if the SQL query is supposed to return any rows,
+    - Maximum number of rows to be returned, if the SQL query is supposed to return any rows
     - Its value should be 0 if there is no limit on the number of rows.
 
   #### Example
@@ -743,18 +752,18 @@
 
 #### Step 5: Frontend sends Sync message to Backend
 
-- The `Sync` message establishes the synchronization point in the extended query protocol, then, the frontend starts consuming messages from the backend, e.g. `ParseComplete`, `BindComplete` and so on.
+- The `Sync` message establishes the synchronisation point in the extended query protocol; then, the frontend starts consuming messages from the backend, e.g. `ParseComplete`, `BindComplete` and so on.
 
   #### Message Format
   - Format Docs [here](https://www.postgresql.org/docs/current/protocol-message-formats.html#PROTOCOL-MESSAGE-FORMATS-SYNC).
-  - Byte1: Single byte with value 'S', indicating `Sync` message
+  - Byte1: Single byte with value 'S', indicating a `Sync` message
   - Int32: Length of the message in bytes, including self.
 
   #### Example
 
   ```go
   syncMessage := []byte{
-    // bytes representation of 'S', indicating Sync message
+    // byte representation of 'S', indicating a Sync message
     83,
 
     // length of the message, including self
@@ -765,7 +774,7 @@
   ```
 
 > [!NOTE]
-> When PostgreSQL encounters an error while processing an extended-query message, it sends the [`ErrorResponse` message](https://www.postgresql.org/docs/current/protocol-message-formats.html#PROTOCOL-MESSAGE-FORMATS-ERRORRESPONSE) and discards subsequent frontend messages until it receives the `Sync` message. It then sends `ReadyForQuery` message.
+> When PostgreSQL encounters an error while processing an extended-query message, it sends the [`ErrorResponse` message](https://www.postgresql.org/docs/current/protocol-message-formats.html#PROTOCOL-MESSAGE-FORMATS-ERRORRESPONSE) and discards subsequent frontend messages until it receives the `Sync` message. It then sends a `ReadyForQuery` message.
 
 #### Step 6: Backend sends Parse Complete message to Frontend
 
@@ -773,14 +782,14 @@
 
   #### Message Format
   - Format Docs [here](https://www.postgresql.org/docs/current/protocol-message-formats.html#PROTOCOL-MESSAGE-FORMATS-PARSECOMPLETE).
-  - Byte1: Single byte with value '1', indicating `ParseComplete` message
+  - Byte1: Single byte with value '1', indicating a `ParseComplete` message
   - Int32: Length of the message in bytes, including self.
 
   #### Example
 
   ```go
   parseCompleteMessage := []byte{
-    // bytes representation of '1', indicating Parse Complete message
+    // byte representation of '1', indicating a Parse Complete message
     49,
 
     // length of the message, including self
@@ -796,14 +805,14 @@
 
   #### Message Format
   - Format Docs [here](https://www.postgresql.org/docs/current/protocol-message-formats.html#PROTOCOL-MESSAGE-FORMATS-BINDCOMPLETE).
-  - Byte1: Single byte with value '2', indicating `BindComplete` message
+  - Byte1: Single byte with value '2', indicating a `BindComplete` message
   - Int32: Length of the message in bytes, including self.
 
   #### Example
 
   ```go
   bindCompleteMessage := []byte{
-    // bytes representation of '2', indicating Bind Complete message
+    // byte representation of '2', indicating a Bind Complete message
     50,
 
     // length of the message, including self
@@ -816,11 +825,11 @@
 #### Step 8: Backend sends Parameter Description message to Frontend
 
 - The` ParameterDescription` message tells the frontend about the number and data types of the parameters as inferred by the backend.
-- This message is received only if the `Describe` message, sent by the frontend, instructed to describe the Prepared Statement.
+- This message is received only if the `Describe` message, sent by the frontend, instructed the backend to describe the Prepared Statement.
 
   #### Message Format
   - Format Docs [here](https://www.postgresql.org/docs/current/protocol-message-formats.html#PROTOCOL-MESSAGE-FORMATS-PARAMETERDESCRIPTION).
-  - Byte1: Single byte with value 't', indicating `ParameterDescription` message
+  - Byte1: Single byte with value 't', indicating a `ParameterDescription` message
   - Int32: Length of the message in bytes, including self.
   - Int16:
     - number of parameters in the statement
@@ -849,21 +858,21 @@
   }
   ```
 
-#### Step 9: Backend sends No Data message to Frontend
+#### Step 9: Backend sends NoData message to Frontend
 
 - The `NoData` message indicates that the SQL query was not supposed to return any rows.
 - Again, it is important to clarify that if the SQL query included a `SELECT` command or the `RETURNING` clause or any other such command or clause, it is "supposed" to return data rows, even though it might not actually return any data rows, and in that case, the backend does NOT send the `NoData` message, but a `RowDescription` message and zero or more `DataRow`messages.
 
   #### Message Format
   - Format Docs [here](http://postgresql.org/docs/current/protocol-message-formats.html#PROTOCOL-MESSAGE-FORMATS-NODATA).
-  - Byte1: Single byte with value 'n', indicating `NoData` message
+  - Byte1: Single byte with value 'n', indicating a `NoData` message
   - Int32: Length of the message in bytes, including self.
 
   #### Example
 
   ```go
   noDataMessage := []byte{
-    // bytes representation of 'n', indicating No Data message
+    // byte representation of 'n', indicating a NoData message
     110,
 
     // length of the message, including self
@@ -874,7 +883,7 @@
   ```
 
 > [!NOTE]
-> If the SQL query was supposed to return any rows using SELECT command or RETURNING clause, the backend would have sent a `RowDescription` message and zero or more `DataRow` messages. The message format of `RowDescription` message is already explained in [the Simple Query section](#simple-query-at-tcp-level).
+> If the SQL query was supposed to return any rows using the SELECT command or a RETURNING clause, the backend would have sent a `RowDescription` message and zero or more `DataRow` messages. The message format of the `RowDescription` message is already explained in [the Simple Query section](#simple-query-at-tcp-level).
 
 #### Step 10: Backend sends Command Complete message to Frontend
 
@@ -883,18 +892,18 @@
 
   #### Message Format
   - Format Docs [here](https://www.postgresql.org/docs/current/protocol-message-formats.html#PROTOCOL-MESSAGE-FORMATS-COMMANDCOMPLETE).
-  - Byte1: Single byte with value 'C', indicating Command Complete message
+  - Byte1: Single byte with value 'C', indicating a Command Complete message
   - Int32: Length of the message in bytes, including self
   - String: Command Tag, terminated by a null byte.
-    - For INSERT Command, it is `INSERT <oid> <rows_inserted>`. The value of `oid` is always 0.
-    - For other DML commands such as `SELECT`, `DELETE`, `UPDATE` etc., it is, `<COMMAND_TAG> <rows_count>`.
-    - For DDL commands such as `CREATE TABLE`, `DROP TABLE` etc., it just returns the command tag.
+    - For the INSERT Command, it is `INSERT <oid> <rows_inserted>`. The value of `oid` is always 0.
+    - For other DML commands such as `SELECT`, `DELETE`, `UPDATE`, etc., it is `<COMMAND_TAG> <rows_count>`.
+    - For DDL commands such as `CREATE TABLE`, `DROP TABLE`, etc., it just returns the command tag.
 
   #### Example
 
   ```go
   commandCompleteMessage := []byte{
-    // bytes representation of 'C', indicating Command Complete message
+    // byte representation of 'C', indicating Command Complete message
     67,
 
     // length of the message, including self
@@ -910,31 +919,34 @@
   }
   ```
 
+> [!NOTE]
+> If the SQL query is an empty string, the backend returns an [`EmptyQueryResponse` message](https://www.postgresql.org/docs/current/protocol-message-formats.html#PROTOCOL-MESSAGE-FORMATS-EMPTYQUERYRESPONSE) instead of a `CommandComplete` message.
+
 #### Step 11: Backend sends ReadyForQuery message to Frontend
 
-- Finally, the backend sends a `ReadyForQuery` message to indicate the end of exchange of messages for the current query execution, and the frontend can send the next queries.
+- Finally, the backend sends a `ReadyForQuery` message to indicate the end of the exchange of messages for the current query execution, and the frontend can send the next queries.
 
   #### Message Format
   - Format Docs [here](https://www.postgresql.org/docs/current/protocol-message-formats.html#PROTOCOL-MESSAGE-FORMATS-READYFORQUERY).
-  - Byte1: Single byte with value 'Z', indicating `ReadyForQuery` message
+  - Byte1: Single byte with value 'Z', indicating a `ReadyForQuery` message
   - Int32: Length of the message in bytes, including self.
   - Byte1:
     - Indicates the current status of the database transaction
     - `I` if the backend is not in a transaction block
     - `T` if the backend is in a transaction block
-    - `E` if backend is in a failed transaction block
+    - `E` if the backend is in a failed transaction block
 
   #### Example
 
   ```go
   readyForQueryMessage := []byte{
-    // bytes representation of 'Z', indicating ReadyForQuery message
+    // byte representation of 'Z', indicating ReadyForQuery message
     90,
 
     // length of the message, including self
     0, 0, 0, 5,
 
-    // bytes representation of 'I', indicating the backend is not in a transaction block
+    // byte representation of 'I', indicating the backend is not in a transaction block
     73,
   }
   ```
@@ -945,23 +957,23 @@
 
 #### Step 1: Prepare Statement
 
-- When the `Prepare(q)` or `PrepareContext(ctx, q)` function is invoked, the following steps are performed to parse the SQL statement and create a prepared statement.:
+- When the `Prepare(q)` or `PrepareContext(ctx, q)` function is invoked, the following steps are performed to parse the SQL statement and create a prepared statement:
   - The frontend sends the `Parse` & `Sync` messages to the backend.
   - The backend replies with `ParseComplete` and `ReadyForQuery` messages.
   - These messages, along with formats, are already explained in the Extended Query approach.
 
 #### Step 2: Invoke Statement Execution
 
-- When the `stmt.ExecContext(ctx, args...)` or `stmt.QueryContext(ctx, args...)` is invoked, the frontend sends the `Bind`, `Describe`, `Execute` and `Sync` messages sequentially, to bind the query with parameter values, then, execute the query, and return the result messages.
+- When `stmt.ExecContext(ctx, args...)` or `stmt.QueryContext(ctx, args...)` is invoked, the frontend sends the `Bind`, `Describe`, `Execute` and `Sync` messages sequentially to bind the query with parameter values, then execute the query, and return the result messages.
 - Again, these messages, along with formats, are already explained in the Extended Query approach.
 
 > [!NOTE]
-> Here, we can easily see the benefit of having names for Prepared Statements. Suppose, we have to execute the same SQL SELECT query, but with different parameter values depending on the use cases, we get the query parsed only once, but can bind it to different parameter values and execute it as many times as needed.
+> Here, we can easily see the benefit of having names for Prepared Statements. Suppose we have to execute the same SQL SELECT query, but with different parameter values depending on the use cases; we get the query parsed only once, but can bind it to different parameter values and execute it as many times as needed.
 
 #### Step 3: Read the results
 
 - The backend sends back:
-  - `BindComplete` message,
+  - a `BindComplete` message,
   - optionally a `ParameterDescription` message,
   - `NoData` message if the SQL query wasn't "supposed" to return any rows; otherwise a `RowDescription` and zero or more `DataRow` messages
   - `CommandComplete` message,
@@ -970,12 +982,12 @@
 
 #### Step 4: Close the statement
 
-- Once a prepared statement is no longer required, the frontend sends the `Close` and `Sync` messages to close the prepared statement, and release the associated backend resources.
+- Once a prepared statement is no longer required, the frontend sends the `Close` and `Sync` messages to close the prepared statement and release the associated backend resources.
 - Although not mandatory, it is a good practice to close prepared statements. Until explicitly closed, info about prepared statements is maintained at the backend as long as the connection is not terminated, causing resource consumption.
 
   #### Message Format
   - Format Docs [here](https://www.postgresql.org/docs/current/protocol-message-formats.html#PROTOCOL-MESSAGE-FORMATS-CLOSE).
-  - Byte1: Single byte with value 'C', indicating `Close` message
+  - Byte1: Single byte with value 'C', indicating a `Close` message
   - Int32: Length of the message in bytes, including self.
   - Byte1: 'S' to close a prepared statement; or 'P' to close a portal.
   - String: name of the prepared statement or destination portal to be closed, terminated by a null byte
@@ -984,7 +996,7 @@
 
   ```go
   closeMessage := []byte{
-    // bytes representation of 'C', indicating Close message
+    // byte representation of 'C', indicating a Close message
     67,
 
     // length of the message, including self
@@ -1009,14 +1021,14 @@
 
   #### Message Format
   - Format Docs [here](https://www.postgresql.org/docs/current/protocol-message-formats.html#PROTOCOL-MESSAGE-FORMATS-CLOSECOMPLETE).
-  - Byte1: Single byte with value '3', indicating `CloseComplete` message
+  - Byte1: Single byte with value '3', indicating a `CloseComplete` message
   - Int32: Length of the message in bytes, including self.
 
   #### Example
 
   ```go
   closeCompleteMessage := []byte{
-    // bytes representation of '3', indicating Close Complete message
+    // byte representation of '3', indicating a CloseComplete message
     51,
 
     // length of the message, including self

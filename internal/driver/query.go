@@ -64,7 +64,7 @@ func (c *Conn) doSimpleQuery(ctx context.Context, q string) (driver.Rows, error)
 		return nil, err
 	}
 
-	if messageType != 'n' && messageType != 'T' && messageType != 'C' {
+	if messageType != 'n' && messageType != 'T' && messageType != 'C' && messageType != 'I' {
 		return nil, fmt.Errorf("unexpected message %v: %s", messageType, string(data))
 	}
 
