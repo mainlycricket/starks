@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"slices"
 	"strings"
 
 	byte_utils "github.com/mainlycricket/starks/pkg/byte-utils"
@@ -35,7 +34,10 @@ func PrepareFrontendBytes(msgType byte, data []byte) ([]byte, error) {
 		return nil, err
 	}
 
-	return resp.Bytes(), nil
+	b := resp.Bytes()
+	logger.Logger.DebugInfo("prepared frontend bytes", b)
+
+	return b, nil
 }
 
 func ReadBackendMessage(r io.Reader) (byte, []byte, error) {
@@ -81,7 +83,11 @@ func ReadBackendMessage(r io.Reader) (byte, []byte, error) {
 		}
 	}
 
-	return messageType, slices.Clone(data.Bytes()), nil
+	res := data.Bytes()
+
+	logger.Logger.DebugInfo("read backend message", "type", string(messageType), "msg", res)
+
+	return messageType, res, nil
 }
 
 func ReadBackendMessageByType(r io.Reader, msgType byte) ([]byte, error) {

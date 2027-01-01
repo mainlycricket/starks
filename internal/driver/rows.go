@@ -27,13 +27,11 @@ type Rows struct {
 	nextRowDescriptionBytes []byte
 }
 
-type RowsResultSet struct {
-	rowDescriptionBytes []byte
-	dataRowBytes        [][]byte
-	rowIdx              int
-}
-
 func (r *Rows) Columns() []string {
+	if len(r.rowDescriptionBytes) == 0 {
+		return nil
+	}
+
 	count, _ := byte_utils.ParseInt16Bytes(r.rowDescriptionBytes[:2])
 	columns := make([]string, 0, count)
 

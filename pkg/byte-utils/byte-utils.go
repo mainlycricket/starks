@@ -4,9 +4,11 @@ import (
 	"bytes"
 	"encoding/base64"
 	"encoding/binary"
+	"encoding/hex"
 	"errors"
 	"io"
 	"strconv"
+	"time"
 )
 
 func WriteInt32Bytes(w io.Writer, value int32) error {
@@ -107,31 +109,27 @@ func DecodeBase64(d []byte, trimZeroBytes bool) ([]byte, error) {
 	return res, nil
 }
 
-// supported for int, float, bool, string
+// supported for int64, float64, bool, []byte, string, time.Time
 func GetPostgresTextBytes(v any) ([]byte, error) {
 	if v == nil {
 		return []byte{}, nil
 	}
 
 	switch v := v.(type) {
-	case int:
-		return []byte(strconv.Itoa(v)), nil
-	case int8:
-		return []byte(strconv.FormatInt(int64(v), 10)), nil
-	case int16:
-		return []byte(strconv.FormatInt(int64(v), 10)), nil
-	case int32:
-		return []byte(strconv.FormatInt(int64(v), 10)), nil
 	case int64:
 		return []byte(strconv.FormatInt(v, 10)), nil
 	case float64:
 		return []byte(strconv.FormatFloat(v, 'g', -1, 64)), nil
-	case float32:
-		return []byte(strconv.FormatFloat(float64(v), 'g', -1, 32)), nil
 	case bool:
 		return []byte(strconv.FormatBool(v)), nil
+	case []byte:
+		res := make([]byte, hex.EncodedLen(len(v)))
+		n := hex.Encode(res, v)
+		return append([]byte("\\x"), res[:n]...), nil
 	case string:
 		return []byte(v), nil
+	case time.Time:
+		return []byte(v.Format(time.RFC3339Nano)), nil
 	default:
 		return nil, errors.New("unsupported type")
 	}

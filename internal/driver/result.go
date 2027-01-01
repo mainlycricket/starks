@@ -2,6 +2,7 @@ package driver
 
 import (
 	"bytes"
+	"errors"
 	"strconv"
 
 	"github.com/mainlycricket/starks/pkg/logger"
@@ -14,7 +15,7 @@ type Result struct {
 
 // PostgreSQL doesn't return the last inserted id
 func (r *Result) LastInsertId() (int64, error) {
-	return 0, nil
+	return 0, errors.New("unsupported by PostgreSQL")
 }
 
 func (r *Result) RowsAffected() (int64, error) {
@@ -26,6 +27,12 @@ func newResult(commandCompleteData []byte) *Result {
 	parts := bytes.Split(commandCompleteData, []byte{32})
 
 	logger.Logger.DebugInfo("parts", parts)
+
+	if len(parts) == 1 {
+		return &Result{
+			commandTag: string(parts[1]),
+		}
+	}
 
 	tag := string(parts[0])
 

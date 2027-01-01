@@ -28,10 +28,6 @@ type RowScanner interface {
 func readSqlRows[T RowScanner](res *sql.Rows) error {
 	defer res.Close()
 
-	if err := res.Err(); err != nil {
-		return fmt.Errorf("error in res.Err: %v", err)
-	}
-
 	_, err := res.Columns()
 	if err != nil {
 		return fmt.Errorf("error in res.Columns(): %v", err)
@@ -49,6 +45,10 @@ func readSqlRows[T RowScanner](res *sql.Rows) error {
 		if !res.NextResultSet() {
 			break
 		}
+	}
+
+	if err := res.Err(); err != nil {
+		return fmt.Errorf("error in res.Err: %v", err)
 	}
 
 	return nil
@@ -80,7 +80,7 @@ func getMaxId(ctx context.Context) (int64, error) {
 
 	query := "SELECT MAX(id) FROM houses;"
 	res := conn.QueryRowContext(ctx, query)
-	if err := res.Err(); err != nil {
+	if err := res.Err(); err != nil && !errors.Is(err, sql.ErrNoRows) {
 		return -1, fmt.Errorf("error in read res.Err: %v", err)
 	}
 	var id int64
@@ -88,7 +88,7 @@ func getMaxId(ctx context.Context) (int64, error) {
 	if err == nil {
 		return id, nil
 	}
-	if errors.Is(err, sql.ErrNoRows) {
+	if !errors.Is(err, sql.ErrNoRows) {
 		return -1, fmt.Errorf("error in read res.Scan: %v", err)
 	}
 

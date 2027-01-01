@@ -98,3 +98,42 @@ func TestGetIntBytesInt32(t *testing.T) {
 		t.Errorf("got %v, want %v", got, want)
 	}
 }
+
+func TestGetPostgresTextBytes(t *testing.T) {
+	tests := []struct {
+		name    string
+		v       any
+		want    []byte
+		wantErr bool
+	}{
+		{
+			name:    "simple string test",
+			v:       "ABC",
+			want:    []byte("ABC"),
+			wantErr: false,
+		},
+		{
+			name:    "simple bytes test",
+			v:       []byte("ABC"),
+			want:    []byte("\\x414243"),
+			wantErr: false,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, gotErr := byte_utils.GetPostgresTextBytes(tt.v)
+			if gotErr != nil {
+				if !tt.wantErr {
+					t.Errorf("GetPostgresTextBytes() failed: %v", gotErr)
+				}
+				return
+			}
+			if tt.wantErr {
+				t.Fatal("GetPostgresTextBytes() succeeded unexpectedly")
+			}
+			if !bytes.Equal(got, tt.want) {
+				t.Errorf("GetPostgresTextBytes() = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}

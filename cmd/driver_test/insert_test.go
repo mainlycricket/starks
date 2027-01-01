@@ -2,6 +2,7 @@ package drivertest
 
 import (
 	"crypto/rand"
+	"fmt"
 	"testing"
 )
 
@@ -21,6 +22,30 @@ func TestInsertOneRowWithoutReturningValues(t *testing.T) {
 
 	if err := readSqlResult(res, 1); err != nil {
 		t.Fatal("error in readSqlResult", err)
+	}
+}
+
+func TestInsertOneRowWithQueryFunc(t *testing.T) {
+	conn, err := DB.Conn(t.Context())
+	if err != nil {
+		t.Fatal("error in DB.conn", err)
+	}
+	defer conn.Close()
+
+	query := fmt.Sprintf("INSERT INTO houses (name) VALUES ('%s')", rand.Text())
+
+	res, err := conn.QueryContext(t.Context(), query)
+	if err != nil {
+		t.Fatal("error in ExecContext", err)
+	}
+
+	defer res.Close()
+
+	for res.Next() {
+	}
+
+	if err := res.Err(); err != nil {
+		t.Fatal("error in res.Err()", err)
 	}
 }
 
@@ -150,10 +175,6 @@ func TestInsertMultipleRowsWithReturningValues(t *testing.T) {
 		t.Fatal("error in QueryContext", err)
 	}
 
-	if err := res.Err(); err != nil {
-		t.Fatal("error in res.Err", err)
-	}
-
 	defer res.Close()
 
 	for res.Next() {
@@ -161,6 +182,10 @@ func TestInsertMultipleRowsWithReturningValues(t *testing.T) {
 		if err := res.Scan(&id); err != nil {
 			t.Fatal("error in Scan", err)
 		}
+	}
+
+	if err := res.Err(); err != nil {
+		t.Fatal("error in res.Err", err)
 	}
 }
 
@@ -183,10 +208,6 @@ func TestStmtInsertMultipleRowsWithReturningValues(t *testing.T) {
 		t.Fatal("error in QueryContext", err)
 	}
 
-	if err := res.Err(); err != nil {
-		t.Fatal("error in res.Err", err)
-	}
-
 	defer res.Close()
 
 	for res.Next() {
@@ -194,5 +215,9 @@ func TestStmtInsertMultipleRowsWithReturningValues(t *testing.T) {
 		if err := res.Scan(&id); err != nil {
 			t.Fatal("error in Scan", err)
 		}
+	}
+
+	if err := res.Err(); err != nil {
+		t.Fatal("error in res.Err", err)
 	}
 }

@@ -9,7 +9,7 @@ import (
 func simpleInsertExec() error {
 	query := "INSERT INTO houses (name) VALUES ($1);"
 
-	res, err := DB.Exec(query, rand.Text())
+	res, err := DB.Exec(query, "Stark")
 	if err != nil {
 		return err
 	}
@@ -38,6 +38,25 @@ func contextInsertExec() error {
 	}
 
 	fmt.Println("rows affected in context insert exec", rowsAffected)
+
+	return nil
+}
+
+func insertWithQueryFunc() error {
+	q := fmt.Sprintf("INSERT INTO houses (name) VALUES ('%s');", rand.Text())
+	res, err := DB.Query(q)
+	if err != nil {
+		return err
+	}
+
+	defer res.Close()
+
+	if err := res.Err(); err != nil {
+		return err
+	}
+
+	for res.Next() {
+	}
 
 	return nil
 }

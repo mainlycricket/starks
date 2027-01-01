@@ -80,10 +80,7 @@ func (c *Conn) Ping(ctx context.Context) error {
 	return nil
 }
 
-type Connector struct {
-	conn   *Conn
-	driver *Driver
-}
+type Connector struct{}
 
 func (c *Connector) Connect(ctx context.Context) (driver.Conn, error) {
 	return &Conn{}, nil

@@ -3,6 +3,7 @@ package driver
 import (
 	"context"
 	"database/sql/driver"
+	"fmt"
 
 	"github.com/mainlycricket/starks/internal/messages"
 	"github.com/mainlycricket/starks/internal/messages/query"
@@ -58,9 +59,13 @@ func (c *Conn) doSimpleQuery(ctx context.Context, q string) (driver.Rows, error)
 		return nil, err
 	}
 
-	data, err := messages.ReadBackendMessageByType(c.connection, 'T')
+	messageType, data, err := messages.ReadBackendMessage(c.connection)
 	if err != nil {
 		return nil, err
+	}
+
+	if messageType != 'n' && messageType != 'T' && messageType != 'C' {
+		return nil, fmt.Errorf("unexpected message %v: %s", messageType, string(data))
 	}
 
 	return &Rows{

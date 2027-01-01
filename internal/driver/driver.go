@@ -20,8 +20,7 @@ func init() {
 	sql.Register("starks", Driver{})
 }
 
-type Driver struct {
-}
+type Driver struct{}
 
 func (d Driver) Open(connectionString string) (driver.Conn, error) {
 	logger.Logger.DebugInfo("Driver Open invoked")

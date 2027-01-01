@@ -289,14 +289,8 @@ func readExecResponse(_ context.Context, r io.Reader) (*types.ExtenededQueryResp
 				logger.Logger.DebugInfo("message payload", payload)
 
 				switch messageType {
-				// case 'T':
-				// 	res.RowDescriptionBytes = payload
-				// case 'D':
-				// 	res.DataRowBytes = append(res.DataRowBytes, payload)
 				case 'C':
 					res.CommandCompleteData = payload
-				case 't':
-					res.ParameterDescription = payload
 				case 'E':
 					res.Error = payload
 				}

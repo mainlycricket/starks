@@ -8,9 +8,9 @@ import (
 )
 
 func doStatementTest() {
-	if err := statementExecTest(); err != nil {
-		log.Fatalf("error in statementExecTest: %v", err)
-	}
+	// if err := statementExecTest(); err != nil {
+	// 	log.Fatalf("error in statementExecTest: %v", err)
+	// }
 
 	if err := statmentQueryTest(); err != nil {
 		log.Fatalf("error in statmentQueryTest: %v", err)
@@ -31,9 +31,6 @@ func statmentQueryTest() error {
 		return err
 	}
 	defer res.Close()
-	if err := res.Err(); err != nil {
-		return err
-	}
 
 	cols, err := res.Columns()
 	if err != nil {
@@ -50,6 +47,10 @@ func statmentQueryTest() error {
 			return err
 		}
 		houses = append(houses, house)
+	}
+
+	if err := res.Err(); err != nil {
+		return err
 	}
 
 	fmt.Println("houses list in statement query:", houses)

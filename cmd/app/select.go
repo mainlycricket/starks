@@ -11,16 +11,12 @@ type House struct {
 }
 
 func simpleSelectQuery() error {
-	query := "SELECT id, name FROM houses WHERE id > 0;"
+	query := "SELECT id, name FROM houses WHERE id = 169;"
 	res, err := DB.Query(query)
 	if err != nil {
 		return err
 	}
 	defer res.Close()
-
-	if err := res.Err(); err != nil {
-		return err
-	}
 
 	cols, err := res.Columns()
 	if err != nil {
@@ -37,6 +33,10 @@ func simpleSelectQuery() error {
 			return err
 		}
 		houses = append(houses, house)
+	}
+
+	if err := res.Err(); err != nil {
+		return err
 	}
 
 	fmt.Println("houses list in simple query:", houses)
@@ -94,12 +94,6 @@ func argsSelectQuery() error {
 	}
 	defer res.Close()
 
-	if err := res.Err(); err != nil {
-		return err
-	}
-
-	defer res.Close()
-
 	cols, err := res.Columns()
 	if err != nil {
 		return err
@@ -117,6 +111,10 @@ func argsSelectQuery() error {
 		}
 
 		houses = append(houses, house)
+	}
+
+	if err := res.Err(); err != nil {
+		return err
 	}
 
 	fmt.Println("houses list in context query:", houses)
@@ -146,6 +144,9 @@ func argsSelectRowQuery() error {
 	query := "SELECT id, name FROM houses WHERE id = $1;"
 
 	row := DB.QueryRowContext(context.Background(), query, 3)
+	if err := row.Err(); err != nil {
+		return err
+	}
 
 	var house House
 	if err := row.Scan(&house.Id, &house.Name); err != nil {
@@ -153,6 +154,24 @@ func argsSelectRowQuery() error {
 	}
 
 	fmt.Println("houses in contextRowQuery:", house)
+
+	return nil
+}
+
+func selectRowsWithExecFunc() error {
+	query := "SELECT id, name FROM houses;"
+
+	res, err := DB.ExecContext(context.Background(), query)
+	if err != nil {
+		return err
+	}
+
+	count, err := res.RowsAffected()
+	if err != nil {
+		return err
+	}
+
+	fmt.Println("read rows in selectRowsWithExecFunc", count)
 
 	return nil
 }
