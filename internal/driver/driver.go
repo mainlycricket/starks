@@ -4,25 +4,26 @@ import (
 	"database/sql"
 	"database/sql/driver"
 	"fmt"
-	"log"
 	"net"
 	"strconv"
 	"strings"
+	"sync"
+	"sync/atomic"
 
 	"github.com/mainlycricket/starks/internal/messages/auth"
 	"github.com/mainlycricket/starks/internal/messages/auth/sasl"
 	"github.com/mainlycricket/starks/internal/types"
+	"github.com/mainlycricket/starks/pkg/logger"
 )
 
 func init() {
 	sql.Register("starks", Driver{})
 }
 
-type Driver struct {
-}
+type Driver struct{}
 
 func (d Driver) Open(connectionString string) (driver.Conn, error) {
-	log.Println("Driver Open invoked")
+	logger.Logger.DebugInfo("Driver Open invoked")
 
 	connectionInfo, err := d.parseConnectionString(connectionString)
 	if err != nil {
@@ -36,7 +37,9 @@ func (d Driver) Open(connectionString string) (driver.Conn, error) {
 	}
 
 	conn := &Conn{
-		connection: c,
+		connection:    c,
+		portalCounter: &atomic.Uint64{},
+		lock:          &sync.RWMutex{},
 	}
 
 	if err := auth.WriteStartupMessage(conn.connection, connectionInfo); err != nil {
@@ -55,7 +58,7 @@ func (d Driver) Open(connectionString string) (driver.Conn, error) {
 	conn.backendProcessId = processId
 	conn.backendKey = backendKey
 
-	log.Println("Driver Open finished")
+	logger.Logger.DebugInfo("Driver Open finished")
 	return conn, nil
 }
 

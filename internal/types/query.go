@@ -1,6 +1,7 @@
 package types
 
-type SimpleQueryRespData struct {
-	RowDescriptionBytes []byte
-	DataRowBytes        [][]byte
+type ExtenededQueryRespData struct {
+	Error                []byte
+	ParameterDescription []byte
+	CommandCompleteData  []byte
 }

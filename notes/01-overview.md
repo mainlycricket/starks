@@ -11,4 +11,4 @@
 ### Chapters
 
 1. [Authentication](./02-authentication.md)
-
+2. [Query](./03-query.md)
