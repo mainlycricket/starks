@@ -381,12 +381,9 @@
     // SELECT oid FROM pg_type WHERE typname = 'varchar';
     0, 0, 4, 19,
 
-    // data type type size (
-  ```
-
-because variable length)
-// SELECT typlen FROM pg_type WHERE oid = 1043;
-255, 255,
+    // data type type size (because variable length)
+    // SELECT typlen FROM pg_type WHERE oid = 1043;
+    255, 255,
 
     // type modifier of the data type (204)
     // SELECT atttypmod FROM pg_attribute where attrelid = 16397 AND attname = 'name';
@@ -394,10 +391,8 @@ because variable length)
 
     // format code - 0 meaning text
     0, 0,
-
-}
-
-````
+  }
+  ```
 
 > [!NOTE]
 > PostgreSQL manages Object IDs of tables and data types, etc., to store metadata about them.
@@ -406,46 +401,45 @@ because variable length)
 
 - For each data row of the current result set, the backend sends a `DataRow` message.
 
-##### Message Format
-- Format Docs [here](https://www.postgresql.org/docs/current/protocol-message-formats.html#PROTOCOL-MESSAGE-FORMATS-DATAROW).
-- Byte1: Single byte with value 'D', indicating a data row message
-- Int32: Length of the message in bytes, including self
-- Int16: Number of fields/columns in each row (can be 0)
-- Then, for each field:
-  - Int32: length of the column value,
-if it is NULL
-  - Byten: value of the column
+  ##### Message Format
+  - Format Docs [here](https://www.postgresql.org/docs/current/protocol-message-formats.html#PROTOCOL-MESSAGE-FORMATS-DATAROW).
+  - Byte1: Single byte with value 'D', indicating a data row message
+  - Int32: Length of the message in bytes, including self
+  - Int16: Number of fields/columns in each row (can be 0)
+  - Then, for each field:
+    - Int32: length of the column value, -1 if it is NULL
+    - Byten: value of the column
 
-#### Example
+  #### Example
 
-```go
-dataRowMessage := []byte{
-  // bytes representation of 'D', indicating Data Row message
-  68,
+  ```go
+  dataRowMessage := []byte{
+    // bytes representation of 'D', indicating Data Row message
+    68,
 
-  // length of the message, including self
-  0, 0, 0, 22,
+    // length of the message, including self
+    0, 0, 0, 22,
 
-  // number of columns, so two column values will follow
-  0, 2,
+    // number of columns, so two column values will follow
+    0, 2,
 
-  // the first column (id - 169)
+    // the first column (id - 169)
 
-  // length of the value - 3 bytes,
-  0, 0, 0, 3,
+    // length of the value - 3 bytes,
+    0, 0, 0, 3,
 
-  // byte representation of the value `169` in the text format
-  49, 54, 57,
+    // byte representation of the value `169` in the text format
+    49, 54, 57,
 
-  // the second column (name - Stark)
+    // the second column (name - Stark)
 
-  // length of the value - 5 bytes,
-  0, 0, 0, 5,
+    // length of the value - 5 bytes,
+    0, 0, 0, 5,
 
-  // byte representation of the value `Stark` in the text format
-  83, 116, 97, 114, 107,
-}
-````
+    // byte representation of the value `Stark` in the text format
+    83, 116, 97, 114, 107,
+  }
+  ```
 
 > [!NOTE]
 > If the query does not produce result columns, the backend doesn't send `RowDescription` and `DataRow` messages.
@@ -637,44 +631,44 @@ dataRowMessage := []byte{
     - otherwise, format codes are specified for all the `R` columns individually
     - 0 denotes a text format value, 1 denotes a binary format value
 
-#### Example
+  #### Example
 
-```go
-bindMessage := []byte{
-  // bytes representation of 'B', indicating Bind message
-  66,
+  ```go
+  bindMessage := []byte{
+    // bytes representation of 'B', indicating Bind message
+    66,
 
-  // length of the message, including self
-  0, 0, 0, 21,
+    // length of the message, including self
+    0, 0, 0, 21,
 
-  // name of destination portal (empty) terminated by a null byte
-  0,
+    // name of destination portal (empty) terminated by a null byte
+    0,
 
-  // name of source prepared statement (empty) sent in the previous step, terminated by a null byte
-  0,
+    // name of source prepared statement (empty) sent in the previous step, terminated by a null byte
+    0,
 
-  // parameter format code info, 0 indicating text format values
-  0, 0,
+    // parameter format code info, 0 indicating text format values
+    0, 0,
 
-  // so, no Int16[C] values
+    // so, no Int16[C] values
 
-  // number of parameter values that follow - 1.
-  0, 1,
+    // number of parameter values that follow - 1.
+    0, 1,
 
-  // the first and only parameter to specify the value of 'name' column
+    // the first and only parameter to specify the value of 'name' column
 
-  // length of the parameter value
-  0, 0, 0, 5,
+    // length of the parameter value
+    0, 0, 0, 5,
 
-  // bytes representation of the actual parameter value `Stark`
-  83, 116, 97, 114, 107,
+    // bytes representation of the actual parameter value `Stark`
+    83, 116, 97, 114, 107,
 
-  // result-column format codes, 0 indicating default text format
-  0, 0,
+    // result-column format codes, 0 indicating default text format
+    0, 0,
 
-  // so, no Int16[R] values
-}
-```
+    // so, no Int16[R] values
+  }
+  ```
 
 > [!NOTE]
 > In the `Parse` message, the prepared statement name is specified, so, in the `Bind` message, the frontend can specify to which prepared statement these parameter values should be bound.
