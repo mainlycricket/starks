@@ -12,7 +12,7 @@
 ### Roadmap
 
 - Authentication ✅
-- Simple SQL Commands ⏳
+- Simple SQL Commands ✅
 - Database-level Transactions ⏳
 - Concurrency support, context cancellation ⏳
 - Error handling ⏳
@@ -23,8 +23,9 @@ Detailed documentation is in the `notes` directory:
 
 1. Overview [here](./notes/01-overview.md)
 2. Authentication [here](./notes/02-authentication.md)
+3. Query [here](./notes/03-query.md)
 
 ### Code
 
 - The driver implementation is in the `internal` directory.
-- The working of the driver is tested through the application in `cmd/app`.
+- The working of the driver is tested through the application in `cmd/driver_test` while `cmd/app` is used for debugging.
